@@ -12,9 +12,14 @@ const { words, usage } = await import('../home/mind.ts');
 
 let asked: string[] = [],
   google: (model: string, nth: number) => { status: number; body: object };
-globalThis.fetch = (async (url: string) => {
+globalThis.fetch = (async (url: string, init: RequestInit) => {
   const model = /models\/([^:]+):/.exec(String(url))![1];
   asked.push(model);
+  // The real one refuses this, so the pretend one does too.
+  if (!model.includes('lite') && /"thinkingLevel":"minimal"/.test(String(init.body)))
+    return new Response(JSON.stringify({ error: { message: 'Thinking level MINIMAL is not supported' } }), {
+      status: 400,
+    });
   const { status, body } = google(model, asked.filter((m) => m === model).length);
   return new Response(JSON.stringify(body), { status });
 }) as typeof fetch;

@@ -30,24 +30,24 @@ You don't have to wait for tomorrow to see tomorrow. The visits she makes by her
 
 A chatbot can guess what's wrong with your website from a screenshot. Linda has to use it, remember it, and come back tomorrow. That takes somewhere to live.
 
-| What Linda needs | What she uses |
-| --- | --- |
-| **To remember.** Her diary, her photos and the cookies each website gave her all have to be there in the morning. | Her home Sprite's own disk: one SQLite file and a folder of pictures. |
-| **To get up by herself.** | A Sprites automation, every day at 7am in Knoxville. The rest of the time she's asleep. On the day she was built and sent all over the place, both computers together used about ten cents at list price. |
-| **To open strangers' websites without getting hurt.** | A second Sprite, `lindas-laptop`. It has a browser and nothing worth stealing. It can't reach her connectors either. After every visit her home restores it to a clean checkpoint, so every website gets a laptop nobody has used. |
-| **To have no secrets.** A website could try to talk her into giving something away. | Sprites connectors. The key is added after the request has left her. There isn't one in her code, on her disk or in her head. |
-| **To be watched.** | A public address and a WebSocket. She's awake while you're looking and goes back to sleep when you leave. |
+| What Linda needs                                                                                                  | What she uses                                                                                                                                                                                                                      |
+| ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **To remember.** Her diary, her photos and the cookies each website gave her all have to be there in the morning. | Her home Sprite's own disk: one SQLite file and a folder of pictures.                                                                                                                                                              |
+| **To get up by herself.**                                                                                         | A Sprites automation, every day at 7am in Knoxville. The rest of the time she's asleep. On the day she was built and sent all over the place, both computers together used about ten cents at list price.                          |
+| **To open strangers' websites without getting hurt.**                                                             | A second Sprite, `lindas-laptop`. It has a browser and nothing worth stealing. It can't reach her connectors either. After every visit her home restores it to a clean checkpoint, so every website gets a laptop nobody has used. |
+| **To have no secrets.** A website could try to talk her into giving something away.                               | Sprites connectors. The key is added after the request has left her. There isn't one in her code, on her disk or in her head.                                                                                                      |
+| **To be watched.**                                                                                                | A public address and a WebSocket. She's awake while you're looking and goes back to sleep when you leave.                                                                                                                          |
 
 ![Two Sprites. Her home has the website, the diary and the connectors. Her laptop has only a browser.](docs/how.png)
 
 ### Her connectors
 
-| Connector | What it does for her |
-| --- | --- |
-| **Google Gemini** | Looks at her screen and gives the odds on what an ordinary person would press. Writes her lines and her diary. |
-| **Deepgram** | Her voice. |
-| **Box** | Her filing cabinet. Every page of the diary is printed and filed in her owner's Box. It's her in-tray too: drop a link in the folder called *Links for Linda* and it's on her rounds the next morning. |
-| **Pinecone** | The feeling that she's been somewhere like this before. She'll say so, but she won't say where. |
+| Connector         | What it does for her                                                                                                                                                                                   |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Google Gemini** | Looks at her screen and gives the odds on what an ordinary person would press. Writes her lines and her diary.                                                                                         |
+| **Deepgram**      | Her voice.                                                                                                                                                                                             |
+| **Box**           | Her filing cabinet. Every page of the diary is printed and filed in her owner's Box. It's her in-tray too: drop a link in the folder called _Links for Linda_ and it's on her rounds the next morning. |
+| **Pinecone**      | The feeling that she's been somewhere like this before. She'll say so, but she won't say where.                                                                                                        |
 
 ## She isn't allowed to make things up
 
@@ -63,7 +63,27 @@ An AI that complains about websites is easy. An AI whose complaints you can trus
 
 Plantsitter has ten mistakes in it and a switch that takes them all out. She's sent to both, and [code marks her](exam/exam.ts), not us.
 
-<!-- exam -->
+| What's wrong with Plantsitter                                               | Caught             |
+| --------------------------------------------------------------------------- | ------------------ |
+| The headline says nothing about what the website does                       | 6 of 10            |
+| A cookie box covers the bottom of the page                                  | 10 of 10           |
+| The big green button does nothing at all                                    | 10 of 10           |
+| A newsletter box jumps out a few seconds after you arrive                   | 10 of 10           |
+| It asks to send you notifications before you've read a word                 | 10 of 10           |
+| The only useful sentence is tiny and pale grey                              | 10 of 10           |
+| The list of sitters takes five seconds to open                              | 10 of 10           |
+| A sitter's photo is missing                                                 | 10 of 10           |
+| You must hand over your phone number before you can see when anyone is free | 10 of 10           |
+| The Pricing page is an error                                                | never got that far |
+
+**On the repaired version: ten visits, no false complaints.** She booked her sitter and kept all 100 patience every time.
+
+That's one sitting of twenty visits on 30 December 2026, and every visit counts. The two she drops marks on:
+
+- **The headline.** Three times she guessed roughly right what the website was for, so she had no business calling it vague. Once Google was too busy to give her any words at first sight. That counts against her too.
+- **The Pricing page.** By then she has lost all her patience and closed the lid, which is what the other nine are for.
+
+The marks on [her own website](https://linda-tried-it-b63by.sprites.app/how) are always from her latest sitting.
 
 ## What a visit looks like from the inside
 
@@ -130,19 +150,19 @@ There's no build step and no framework. Node runs the TypeScript as it is.
 
 ## What's where
 
-| | |
-| --- | --- |
-| [`laptop/`](laptop) | The borrowed computer. [`desk.ts`](laptop/desk.ts) is her hands, [`eyes.js`](laptop/eyes.js) is what she can see, and [`gatekeeper.ts`](laptop/gatekeeper.ts) is the door that everything goes through. |
-| [`home/visit.ts`](home/visit.ts) | One visit: looking, deciding, pressing, losing patience. |
-| [`home/again.ts`](home/again.ts) | Going back. How she checks each thing on her list. |
-| [`home/patience.ts`](home/patience.ts) | The price list. |
-| [`home/mind.ts`](home/mind.ts) | Judgement and words, and what she does when the models are busy. |
-| [`home/diary.ts`](home/diary.ts) | The diary, and the checks it has to pass. |
-| [`home/bank.ts`](home/bank.ts) | Things she says when there's no time to think. |
-| [`home/web/linda.js`](home/web/linda.js) | Linda herself, drawn in code. The sweater is knitted from your logo in [`knit.ts`](home/knit.ts). |
-| [`plantsitter/`](plantsitter) | The practice website. Ten mistakes and a switch. |
-| [`exam/`](exam) | Sends her to both versions and marks her. |
-| [`ops/`](ops) | [`setup.sh`](ops/setup.sh) builds her from nothing. The rest is what it's made of. |
+|                                          |                                                                                                                                                                                                         |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`laptop/`](laptop)                      | The borrowed computer. [`desk.ts`](laptop/desk.ts) is her hands, [`eyes.js`](laptop/eyes.js) is what she can see, and [`gatekeeper.ts`](laptop/gatekeeper.ts) is the door that everything goes through. |
+| [`home/visit.ts`](home/visit.ts)         | One visit: looking, deciding, pressing, losing patience.                                                                                                                                                |
+| [`home/again.ts`](home/again.ts)         | Going back. How she checks each thing on her list.                                                                                                                                                      |
+| [`home/patience.ts`](home/patience.ts)   | The price list.                                                                                                                                                                                         |
+| [`home/mind.ts`](home/mind.ts)           | Judgement and words, and what she does when the models are busy.                                                                                                                                        |
+| [`home/diary.ts`](home/diary.ts)         | The diary, and the checks it has to pass.                                                                                                                                                               |
+| [`home/bank.ts`](home/bank.ts)           | Things she says when there's no time to think.                                                                                                                                                          |
+| [`home/web/linda.js`](home/web/linda.js) | Linda herself, drawn in code. The sweater is knitted from your logo in [`knit.ts`](home/knit.ts).                                                                                                       |
+| [`plantsitter/`](plantsitter)            | The practice website. Ten mistakes and a switch.                                                                                                                                                        |
+| [`exam/`](exam)                          | Sends her to both versions and marks her.                                                                                                                                                               |
+| [`ops/`](ops)                            | [`setup.sh`](ops/setup.sh) builds her from nothing. The rest is what it's made of.                                                                                                                      |
 
 ## Other people doing good work nearby
 

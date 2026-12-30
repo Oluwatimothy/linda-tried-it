@@ -198,6 +198,7 @@ const GOOD = process.env.LINDA_WRITERS?.split(',') ?? [
   'gemini-3.8-flash',
   'gemini-4-hydrogen',
 ];
+const SLOWEST = 'gemini-4-hydrogen'; // half a minute for one line: fine for a diary, no use at the front door
 type Think = 'minimal' | 'low' | 'high';
 /** `check` hands back what's wrong with an answer, in words, or nothing if it will do. */
 type Check = (v: any) => string | false;
@@ -276,18 +277,28 @@ export async function words<T>(
 ): Promise<T | null> {
   const ms = o.ms ?? 4200,
     a: Ask = { prompt, photos, schema, think: o.think ?? 'minimal', most: o.most ?? 400, ms, check: o.check },
+    slower: Ask = { ...a, think: 'low', most: Math.max(a.most, 1500) }, // the better writers can't be told not to think
     why: string[] = [];
   const turn = (m: string, tries: number) => async (s: AbortSignal) => {
     try {
       await rested(m, s);
-      return (await keepAsking(ask(m, a) as (s: AbortSignal) => Promise<T>, s, tries)) as T;
+      return (await keepAsking(
+        ask(m, QUICK.includes(m) ? a : slower) as (s: AbortSignal) => Promise<T>,
+        s,
+        tries,
+      )) as T;
     } catch (e) {
       why.push(String((e as Error).message ?? e).slice(0, 110));
       throw e;
     }
   };
   const quick = o.must ? QUICK.filter(leftToday) : QUICK.filter(free),
-    others = o.must ? [...GOOD].reverse().filter(free).slice(0, 2) : [];
+    others = o.must
+      ? [...GOOD]
+          .reverse()
+          .filter((m) => m !== SLOWEST && free(m))
+          .slice(0, 2)
+      : [];
   const got = await race(
     [
       ...quick.map((m, i) => ({ after: i ? 1700 : 0, run: turn(m, o.tries ?? 0) })),
