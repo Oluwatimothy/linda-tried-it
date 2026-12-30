@@ -1,0 +1,207 @@
+/* How Linda moves. */
+.o {
+  stroke: #1b2a86;
+  stroke-width: 6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.linda .pup {
+  transform: translate(var(--lx, 0px), var(--ly, 0px));
+  transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.linda .br,
+.linda .lid {
+  transition: transform 0.22s;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.linda .mo,
+.linda .mt {
+  display: none;
+}
+.linda .head {
+  transform-origin: 0 110px;
+  transition: transform 0.5s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.linda .body {
+  transform-origin: 0 344px;
+  animation: breathe 4.6s ease-in-out infinite;
+}
+@keyframes breathe {
+  50% {
+    transform: scaleY(1.012);
+  }
+}
+.linda .lid {
+  transform: translateY(-42px);
+}
+.linda.blink .lid {
+  transform: translateY(0) !important;
+  transition-duration: 0.07s;
+}
+.linda[data-m='curious'] .m1,
+.linda[data-m='pleased'] .m7,
+.linda[data-m='delighted'] .m4,
+.linda[data-m='amused'] .m8,
+.linda[data-m='unsure'] .m2,
+.linda[data-m='unimpressed'] .m5,
+.linda[data-m='fed-up'] .m3,
+.linda[data-m='startled'] .m6,
+.linda[data-m='leaving'] .m5 {
+  display: block;
+}
+.linda.talk .mo {
+  display: none !important;
+}
+.linda.talk .mt {
+  display: block;
+  transform-origin: 0 70px;
+  transform: scale(calc(0.72 + var(--open, 0.3) * 0.3), calc(0.22 + var(--open, 0.3) * 0.95));
+}
+.linda[data-m='curious'] .br {
+  transform: translateY(-7px);
+}
+.linda[data-m='pleased'] .br {
+  transform: translateY(-6px);
+}
+.linda[data-m='pleased'] .lid {
+  transform: translateY(-30px);
+}
+.linda[data-m='delighted'] .br {
+  transform: translateY(-12px);
+}
+.linda[data-m='delighted'] .head {
+  transform: rotate(-2deg) translateY(-3px);
+}
+.linda[data-m='amused'] .lid {
+  transform: translateY(-24px);
+}
+.linda[data-m='amused'] .bl {
+  transform: translateY(2px);
+}
+.linda[data-m='amused'] .bR {
+  transform: translateY(-11px) rotate(-5deg);
+}
+.linda[data-m='amused'] .head {
+  transform: rotate(3deg);
+}
+.linda[data-m='unsure'] .lid {
+  transform: translateY(-17px);
+}
+.linda[data-m='unsure'] .bl {
+  transform: translateY(5px) rotate(10deg);
+}
+.linda[data-m='unsure'] .bR {
+  transform: translateY(-9px) rotate(-4deg);
+}
+.linda[data-m='unsure'] .head {
+  transform: rotate(-4deg);
+}
+.linda[data-m='unimpressed'] .lid {
+  transform: translateY(-12px);
+}
+.linda[data-m='unimpressed'] .br {
+  transform: translateY(3px);
+}
+.linda[data-m='unimpressed'] .bR {
+  transform: translateY(-4px) rotate(-3deg);
+}
+.linda[data-m='unimpressed'] .head {
+  transform: rotate(2deg) translateY(3px);
+}
+.linda[data-m='fed-up'] .lid {
+  transform: translateY(-9px);
+}
+.linda[data-m='fed-up'] .bl {
+  transform: translateY(8px) rotate(14deg);
+}
+.linda[data-m='fed-up'] .bR {
+  transform: translateY(8px) rotate(-14deg);
+}
+.linda[data-m='fed-up'] .head {
+  transform: translateY(5px);
+}
+.linda[data-m='startled'] .br {
+  transform: translateY(-16px);
+}
+.linda[data-m='startled'] .head {
+  transform: translateY(-12px) scale(1.02);
+}
+.linda[data-m='startled'] .pup {
+  transform: translate(var(--lx, 0px), var(--ly, 0px)) scale(0.8);
+}
+.linda[data-m='leaving'] .lid {
+  transform: translateY(-14px);
+}
+.linda[data-m='leaving'] .br {
+  transform: translateY(-1px);
+}
+.bulb .glass {
+  fill: #3b4377;
+  transition: fill 0.5s;
+}
+.bulb .glow {
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.bulb.on .glass {
+  fill: var(--c);
+}
+.bulb.on .glow {
+  opacity: 0.34;
+  animation: twinkle 1.9s var(--d) ease-in-out infinite;
+}
+@keyframes twinkle {
+  50% {
+    opacity: 0.1;
+  }
+}
+.steam path {
+  stroke-dasharray: 40;
+  animation: steam 3.4s ease-in-out infinite;
+}
+.steam path + path {
+  animation-delay: 1.2s;
+}
+@keyframes steam {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  40% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+.gerald .frond {
+  transform-origin: 0 0;
+  transform: rotate(calc(var(--w) * var(--droop, 0) * 34deg)) scaleY(calc(1 - var(--droop, 0) * 0.22));
+  transition: transform 1.4s cubic-bezier(0.4, 1.4, 0.6, 1);
+  animation: sway 6s calc(var(--i) * -0.8s) ease-in-out infinite alternate;
+}
+@keyframes sway {
+  to {
+    rotate: 1.6deg;
+  }
+}
+.snow circle {
+  animation: fall var(--t) var(--d) linear infinite;
+}
+@keyframes fall {
+  to {
+    transform: translate(18px, var(--h));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .linda *,
+  .gerald *,
+  .steam path,
+  .snow circle,
+  .bulb * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
