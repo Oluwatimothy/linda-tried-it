@@ -83,18 +83,25 @@ async function pump() {
     now = null;
   }
 }
-let clean: Promise<unknown> = Promise.resolve();
+let clean: Promise<boolean>,
+  filing: Promise<unknown> = Promise.resolve();
 /** Every website gets a laptop nobody has used. */
-const wipe = async () => {
-  if (!ON_SPRITE || !CLEAN) return;
-  try {
-    await run('sprite-env', ['sprite', 'restore', process.env.LINDA_LAPTOP ?? 'lindas-laptop', CLEAN], {
-      timeout: 25000,
-    });
-  } catch (e: any) {
-    console.error('could not wipe the laptop:', String(e.stderr || e.message).slice(0, 200));
+const wipe = async (): Promise<boolean> => {
+  if (!ON_SPRITE || !CLEAN) return true;
+  for (let i = 1; i <= 3; i++) {
+    try {
+      await run('sprite-env', ['sprite', 'restore', process.env.LINDA_LAPTOP ?? 'lindas-laptop', CLEAN], {
+        timeout: 25000,
+      });
+      return true;
+    } catch (e: any) {
+      console.error('could not wipe the laptop:', String(e.stderr || e.message).slice(0, 200));
+      await sleep(1500 * i);
+    }
   }
+  return false;
 };
+clean = wipe(); // she's only just got up, and she doesn't know who had it last
 const awake = (on: boolean) => {
   if (ON_SPRITE) execFile('sprite-env', on ? ['keep-awake', '--for', '6m'] : ['keep-awake', '--release'], () => {});
 };
@@ -111,10 +118,12 @@ async function one(job: Job) {
       return;
     }
   }
-  await clean;
+  // If it couldn't be wiped after the last website, it gets wiped before this one or she doesn't go.
+  const ready = (await clean) || (await (clean = wipe()));
   show.t0 = Date.now();
   show.events.length = 0;
   try {
+    if (!ready) throw new Error('the laptop is still dirty');
     laptop = await borrow((ev, frame) => show.send(ev, frame));
     const late = new Promise<never>((_, no) =>
       setTimeout(() => no(new Error('that took far too long')), LONGEST).unref(),
@@ -129,7 +138,7 @@ async function one(job: Job) {
     const pdf = await laptop.print({ html: paper(s, x), as: 'pdf' }).catch(() => null);
     if (pdf) {
       save(visit.id, 'page.pdf', pdf);
-      void box
+      filing = box
         .file(s, x, pdf)
         .then((id) => {
           if (id) console.log('filed in Box', id);
@@ -340,11 +349,16 @@ async function post(path: string, body: any, who: string, req: IncomingMessage):
           ? 'That one only opens in your house, hon. I need an address that works from mine.'
           : "That isn't an address I can open. It should look like yourwebsite.com.",
       });
-    const known = sites.byUrl(url) ?? sites.byUrl(url.endsWith('/') ? url.slice(0, -1) : `${url}/`);
+    const bare = !/^\s*<?[a-z][a-z0-9+.-]*:\/\//i.test(String(body.url)),
+      known =
+        sites.byUrl(url) ??
+        sites.byUrl(url.endsWith('/') ? url.slice(0, -1) : `${url}/`) ??
+        (bare ? sites.byUrl(url.replace(/^https/, 'http')) : undefined);
     if (known && visits.last(known.id)) return json({ to: `/d/${known.id}` });
     const no = mayI(who);
     if (no) return json({ says: no });
     const s = known ?? sites.add({ url, host: new URL(url).host.replace(/^www\./, '') });
+    if (bare) notes.set(`bare:${s.id}`, true);
     return json({ to: `/w/${join(s, 'first', who).visit.id}` });
   }
   if (path === '/practice') {
@@ -384,7 +398,8 @@ async function morning() {
     sites.add({ url, host: new URL(url).host.replace(/^www\./, ''), rounds: 7 });
   }
   const did: string[] = [];
-  for (const s of sites.due().slice(0, 8)) {
+  for (const s of sites.due()) {
+    if (s.rounds > 0 && visitsLeft() < 25) continue; // people who are here now come first. She'll go tomorrow instead
     const last = visits.last(s.id);
     if (last && Date.now() - last.started < 8 * 3600e3) continue;
     const j = join(s, last ? 'morning' : 'first', 'linda');
@@ -392,6 +407,7 @@ async function morning() {
     did.push(s.id);
     if (s.rounds > 0) sites.set(s.id, { rounds: s.rounds - 1 });
   }
+  await Promise.all([clean, filing]); // the alarm sends her back to bed the moment this returns
   console.log('morning rounds:', did.join(', ') || 'nowhere to be');
   return { did };
 }

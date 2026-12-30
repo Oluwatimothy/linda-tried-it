@@ -81,7 +81,7 @@ const DOORS: Record<Problem, ((host: string, status: number) => Page)[]> = {
         'I gave it a knock. That is all you can do with a website.',
         'So I closed the lid. It may be a perfectly nice place on the inside.',
       ],
-      again: 'I will knock again if you tell me somebody is home.',
+      again: 'I will knock again. Somebody may be home by then.',
       quote: 'It may be a perfectly nice place on the inside.',
     }),
   ],
@@ -139,4 +139,6 @@ export function atTheDoor(problem: Problem, host: string, status: number, visit:
   const all = DOORS[problem];
   return all[(visit + [...host].reduce((n, c) => n + c.charCodeAt(0), 0)) % all.length](host, status);
 }
+/** A door somebody could mend. The others are shut on purpose, or aren't there. */
+export const canMend = (outcome: string) => ['broken', 'too-slow', 'would-not-open', 'not-safe'].includes(outcome);
 export const isDoor = (outcome: string | null | undefined): outcome is Problem => !!outcome && outcome in DOORS;

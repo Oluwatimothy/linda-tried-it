@@ -71,7 +71,7 @@ export const twice = (p: string, others: string[]) => sentences(p).find((l) => o
 /** Models Love A Heading Like This. She doesn't write that way. Names keep their capitals. */
 export function plainCase(h: string, facts: string) {
   const w = h.split(' '),
-    big = (x: string) => /^["“'‘]?[A-Z][a-z]/.test(x);
+    big = (x: string) => /^["“'‘]?[A-Z][a-z]/.test(x) || x === 'A';
   if (w.length < 3 || w.slice(1).filter(big).length < (w.length - 1) * 0.5) return h;
   const names = new Set([
       ...(facts.match(/(?<=[a-z,] )[A-Z][\w’'-]+/g) ?? []),
@@ -79,6 +79,7 @@ export function plainCase(h: string, facts: string) {
       'Linda',
       'Knoxville',
       'Tennessee',
+      ...['British', 'American', 'English', 'French', 'German', 'Spanish', 'Italian', 'Google', 'Christmas'],
     ]),
     bare = (x: string) => x.replace(/^\W+|\W+$/g, '').replace(/[’']s$/, '');
   return [
@@ -114,6 +115,17 @@ export async function bestLine(page: { entry: string[]; again: string; good?: st
   return a.line?.choice ? lines[+a.line.choice.slice(1)] : undefined;
 }
 /** What's wrong with a page she's written, in words, so whoever wrote it can put it right. */
+/** Whether she's going back tomorrow isn't up to her mood, so her last line has to agree with her alarm clock. */
+export const wavering = (again: string, tomorrow: boolean): string =>
+  tomorrow
+    ? /\b(next (week|month|year)|probably not|might|maybe|perhaps|(not|won['’]t) (be|come|go|coming|going) back|never|if I ever|some ?day|one day|no plans)\b/i.test(
+        again,
+      )
+      ? 'you are going back there tomorrow morning, so say that and not that you might'
+      : ''
+    : /\btomorrow\b|\bin the morning\b/i.test(again)
+      ? 'nobody has asked you to go back tomorrow, so leave tomorrow out'
+      : '';
 export function faults(text: string, facts: string): string {
   const seen = facts.toLowerCase(),
     office = [...text.matchAll(new RegExp(OFFICE, 'gi'))].map((m) => m[0]).find((w) => !seen.includes(w.toLowerCase()));
@@ -146,7 +158,7 @@ const ENDING: Record<string, string> = {
 
 export async function writeUp(
   trip: Trip,
-  o: { n: number; kind: string; straw: Gripe | null; since: string; reminded: string },
+  o: { n: number; kind: string; straw: Gripe | null; since: string; reminded: string; tomorrow: boolean },
 ): Promise<Written> {
   const problems = trip.complaints().sort((a, b) => a.cost - b.cost),
     top = problems.filter((h) => h.kind !== 'still-there').slice(0, 6),
@@ -202,7 +214,7 @@ Two pages from last month, about other websites, so you know how you write. Don'
             .replace(/You started with \d+ patience and finished with \d+\. /, '')}`,
       )
       .join('\n'),
-    known = `${all} ${trip.guess} ${trip.want} thirty-one years sixty-six`;
+    known = `${all} ${trip.guess} ${trip.want} thirty-one years sixty-six${o.tomorrow ? ' tomorrow at seven' : ''}`;
   type Page = { heading: string; entry: string[]; again: string; good: string };
   const write = () =>
     compose<Page>(
@@ -240,9 +252,9 @@ Two pages from last month, about other websites, so you know how you write. Don'
             type: 'string',
             description: letter
               ? 'What would have to change for you to look in again, in one sentence.'
-              : trip.outcome === 'did-it' || trip.outcome === 'last-step'
-                ? 'You will look in again, because it worked. Say so, and what you would like to find. One or two short sentences.'
-                : 'Will you be back, and what would you like to find? One or two short sentences.',
+              : o.tomorrow
+                ? 'You are going back there tomorrow morning, whatever you thought of it. Say so in your own way, and what you would like to find. One or two short sentences.'
+                : 'You will only go back if somebody sends you. Say what you would like to find if they do. One or two short sentences.',
           },
           good: {
             type: 'string',
@@ -267,7 +279,8 @@ Two pages from last month, about other websites, so you know how you write. Don'
               ? 'it is too long, keep it under 110 words'
               : x.entry.some((p, i) => twice(p, x.entry.slice(0, i)))
                 ? 'you said the same thing in two paragraphs'
-                : faults([x.heading, ...x.entry, x.again, x.good].join(' '), known);
+                : (!letter && wavering(x.again, o.tomorrow)) ||
+                  faults([x.heading, ...x.entry, x.again, x.good].join(' '), known);
       },
       { patient },
     );
@@ -343,6 +356,8 @@ Two pages from last month, about other websites, so you know how you write. Don'
       straw: letter ? o.straw : null,
       gone: trip.P.gone,
       pressed: trip.pressed > 0,
+      hunted: trip.happened.some((h) => h.kind === 'hunting'),
+      tomorrow: o.tomorrow,
     }),
     v = got?.page;
   if (v) {

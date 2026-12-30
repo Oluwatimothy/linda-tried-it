@@ -6,7 +6,7 @@
 
 Paste a link to something you built. Linda opens it in a real browser and tries to use it while you watch. She presses things, mutters, loses her patience and leaves. Then she writes it all down in her diary, with photos, and makes a list you can hand straight to your coding agent.
 
-At seven the next morning she gets up by herself and goes back to see if you fixed it. If it's the same serious problem three visits running, she writes you a goodbye letter and stops coming.
+At seven the next morning she gets up by herself and goes back to see if you fixed it, and again the morning after. If it's the same serious problem three visits running, she writes you a goodbye letter and stops coming.
 
 ### [Send Linda somewhere](https://linda-tried-it-b63by.sprites.app) &nbsp;·&nbsp; [Watch the film](https://linda-tried-it-b63by.sprites.app/film)
 

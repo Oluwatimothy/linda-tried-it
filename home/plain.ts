@@ -85,6 +85,8 @@ export function plainPage(o: {
   straw: Gripe | null;
   gone: boolean;
   pressed: boolean;
+  hunted?: boolean;
+  tomorrow?: boolean;
 }): Diary {
   if (o.straw)
     return {
@@ -123,14 +125,22 @@ export function plainPage(o: {
           ? worst.map((h) => TOLD[h.kind]!(h, h.ref?.name ? `"${cut(h.ref.name, 40)}"` : 'it')).join(' ')
           : o.pressed
             ? 'Everything I pressed did what it said it would, which is rarer than you would think.'
-            : 'Nothing on it got in my way, which is rarer than you would think.') +
+            : o.hunted
+              ? "I went a long way down that page, and what I wanted wasn't anywhere I looked."
+              : 'Nothing on it got in my way, which is rarer than you would think.') +
         (o.outcome === 'robot-wall' ? " Then it asked me to prove I'm not a robot." : ''),
       pick(ENDED[o.outcome] ?? ENDED.enough!, o.seed),
     ],
-    again: o.gone
-      ? 'Not today. Ask me again when somebody has been at it with a screwdriver.'
-      : o.outcome === 'did-it'
-        ? "I'll look in again. I like a place that works."
-        : "I'll look in again and see who read this.",
+    again: o.tomorrow
+      ? o.gone
+        ? "I'll be back in the morning. That leaves somebody all day to find a screwdriver."
+        : o.outcome === 'did-it'
+          ? "I'll look in again in the morning. I like a place that works."
+          : "I'll look in again in the morning and see who read this."
+      : o.gone
+        ? 'Not today. Ask me again when somebody has been at it with a screwdriver.'
+        : o.outcome === 'did-it'
+          ? "I'll look in again. I like a place that works."
+          : "I'll look in again and see who read this.",
   };
 }

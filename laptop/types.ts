@@ -101,6 +101,7 @@ export interface Opened {
   status: number;
   ms: { first: number; paint: number; ready: number };
   redirected: boolean;
+  plain?: boolean; // it only opens the old way, without https
   problem?: Problem;
 }
 export type PressKind =

@@ -14,7 +14,7 @@ import type { Box, Cover, Look, Opened, Pressed, Thing, ThingRef } from '../lapt
 
 /** The laptop, whether it's in the next room or on another Sprite. */
 export interface Hands {
-  open(o: { url: string; storage?: unknown; view?: { w: number; h: number } }): Promise<Opened>;
+  open(o: { url: string; bare?: boolean; storage?: unknown; view?: { w: number; h: number } }): Promise<Opened>;
   go(o: { url: string }): Promise<Opened>;
   look(): Promise<Look>;
   photo(q?: number): Promise<Buffer>;
@@ -135,6 +135,7 @@ export class Trip {
   private busy = false;
   private doors = 0;
   private peering = false;
+  private lines = { page: '', seen: new Set<string>() }; // what she has read on this page so far
   old: Gripe[] = [];
   readonly changes: Change[] = [];
   readonly t0 = Date.now();
@@ -269,6 +270,8 @@ export class Trip {
   }
 
   // ---- arriving --------------------------------------------------------------------
+  /** Somebody typed the address without saying http or https. */
+  bare = false;
   async arrive(url: string, hello: Moment = 'start'): Promise<Opened> {
     this.show.send({ ev: 'phase', phase: 'opening', url });
     void this.sayMoment(hello, 'curious');
@@ -277,7 +280,7 @@ export class Trip {
     );
     this.opened = Date.now();
     const o = await this.desk
-      .open({ url, storage: this.site.storage ?? undefined })
+      .open({ url, bare: this.bare, storage: this.site.storage ?? undefined })
       .finally(() => nags.forEach(clearTimeout));
     this.startUrl = o.url;
     this.trail.push(o.url);
@@ -607,6 +610,7 @@ export class Trip {
         }
       }
       this.seen.push(look.url);
+      const told = this.told(look);
       const had = this.happened.length;
       if (this.steps) await this.notice(look, photo);
       if (this.P.gone) break;
@@ -758,7 +762,7 @@ export class Trip {
       const line = await reaction;
       if (line) void this.say(line.line, line.mood);
 
-      if (yes(a.got_it, 0.8) && (last || this.scrolls || this.typed || this.busy)) {
+      if ((yes(a.got_it, 0.8) && (last || this.scrolls || this.typed || this.busy)) || (await told)) {
         this.fact(`You got what you came for: ${this.want}.`);
         if (this.wants < 3 && this.steps < 6 && this.clock < 42000 && this.P.now > 45 && (await this.wantMore(photo))) {
           this.lastPress = null;
@@ -938,6 +942,36 @@ export class Trip {
           .replace(/^\s*hon,\s*/i, '')
           .replace(/^\w/, (c) => c.toUpperCase())
       : line;
+  }
+
+  /**
+   * She reads down a page a screen at a time, so what she came to find out can be behind her
+   * by the time she's looking at the prices. It isn't fair to say she never found it.
+   */
+  private async told(look: Look): Promise<boolean> {
+    const page = pathOf(look.url);
+    if (this.lines.page !== page) this.lines = { page, seen: new Set() };
+    for (const l of look.words.split('\n')) this.lines.seen.add(l);
+    if (
+      !this.scrolls ||
+      !/^(read|find out|learn|see|know|look|check|understand|work out|figure out|hear|discover)\b/i.test(this.want)
+    )
+      return false;
+    const a = await judge(
+      `An ordinary person opened a page on a website because they wanted to: ${this.want}.\nThis is everything they have read on it so far:\n${[...this.lines.seen].join('\n').slice(-6000)}`,
+      [],
+      {
+        told: {
+          type: 'noul',
+          instructions: 'Has the page already told them what they wanted to know?',
+          criteria: {
+            true_description: "Yes. The answer is there in those words, even if it isn't put simply.",
+            false_description: "No. It's still missing, or there's only a link or a button that leads to it.",
+          },
+        },
+      },
+    );
+    return yes(a.told, 0.7);
   }
 
   private async wantMore(photo: Buffer) {

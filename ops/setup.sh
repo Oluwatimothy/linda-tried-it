@@ -23,7 +23,7 @@ say "4. The laptop, a clean checkpoint of it, then her home. The first time take
 ./deploy.sh
 
 say "5. Seven in the morning, Knoxville time, every day. Then back to sleep."
-fly sprites automations create -o "$ORG" -s "$HOME_SPRITE" morning --cron '0 7 * * *' --timezone America/New_York --exec --timeout 30m --after sleep_if_woken -- curl -fsS -m 1700 -X POST http://127.0.0.1:8080/morning
+fly sprites automations create -o "$ORG" -s "$HOME_SPRITE" morning --cron '0 7 * * *' --timezone America/New_York --exec --timeout 30m --after none -- curl -fsS -m 1700 -X POST http://127.0.0.1:8080/morning
 
 say "She's in: $(address)"
 echo "Next, connect Google Gemini in the Sprites dashboard, so she can think. The README says how."

@@ -5,6 +5,7 @@ import { knit } from './knit.ts';
 import { remember, remind } from './memory.ts';
 import { today, usage } from './mind.ts';
 import { Patience } from './patience.ts';
+import { canMend, isDoor } from './doors.ts';
 import { Trip, clock, pathOf, short, type Hands, type Outcome } from './visit.ts';
 import { gripes, notes, save, sites, visits, type Gripe, type Site, type Visit } from './store.ts';
 import type { Show } from './show.ts';
@@ -18,10 +19,27 @@ const HOW: Partial<Record<Outcome, string>> = {
   'last-step': 'you got nearly all the way',
 };
 
+/**
+ * She goes back to everywhere she's sent, the next two mornings. That makes three visits,
+ * and three is how many it takes to earn the letter. There's no sense going back to a door
+ * that was never going to open, and practice websites are for playing with.
+ */
+const MORNINGS = 2;
+const mornings = (site: Site, visit: Visit, trip: Trip) => {
+  const fixable = !isDoor(trip.outcome) || canMend(trip.outcome);
+  if (visit.n === 1 && !site.rounds && fixable && trip.outcome !== 'sign-in' && !site.id.startsWith('plantsitter-'))
+    sites.set(site.id, { rounds: (site.rounds = MORNINGS) });
+  return trip.outcome !== 'quit' && (site.rounds < 0 || site.rounds > (visit.kind === 'morning' ? 1 : 0));
+};
+
 export async function sit(site: Site, visit: Visit, desk: Hands, show: Show): Promise<Trip> {
   const trip = new Trip(site, visit, desk, show, new Patience(START[visit.kind])),
     before = visits.last(site.id),
-    first = visit.n === 1;
+    first = visit.n === 1,
+    // If it never opened before, this is the first time she's seen it, whatever number visit it is.
+    fresh =
+      first ||
+      (visits.of(site.id).every((v) => v.id === visit.id || isDoor(v.outcome)) && !gripes.open(site.id).length);
   if (site.ours && site.want) trip.errand = site.want;
   show.send({
     ev: 'hello',
@@ -31,11 +49,13 @@ export async function sit(site: Site, visit: Visit, desk: Hands, show: Show): Pr
     patience: trip.P.now,
     knit: site.knit,
   });
-  if (!first) {
+  if (!fresh) {
     trip.want = site.want ?? 'see what is new';
     trip.guess = site.guess ?? '';
   }
+  trip.bare = !!notes.get(`bare:${site.id}`);
   const o = await trip.arrive(site.url, visit.kind === 'winback' ? 'winback' : first ? 'start' : 'again');
+  if (o.ok && o.plain) sites.set(site.id, { url: (site.url = site.url.replace(/^https/, 'http')) }); // so that's its address from now on
   let straw: Gripe | null = null,
     reminded = '',
     about = '';
@@ -54,7 +74,8 @@ export async function sit(site: Site, visit: Visit, desk: Hands, show: Show): Pr
               show.send({ ev: 'sweater', knit: k });
             })
         : null;
-    if (first) {
+    if (fresh) {
+      if (!first) trip.fact('It let you in this time. The other times you never got through the door.');
       const l = await desk.look();
       about = `${l.title}. ${l.about}. ${l.heading}. ${l.words.slice(0, 500)}`;
       if (!site.name) {
@@ -67,7 +88,7 @@ export async function sit(site: Site, visit: Visit, desk: Hands, show: Show): Pr
       const old = gripes.open(site.id);
       save(visit.id, 'first.jpg', await desk.photo());
       trip.fact(
-        `You came back to see whether anything had changed.${old.length ? '' : ' There was nothing on your list from last time.'}`,
+        `You came back to see whether anything had changed.${old.length ? '' : ' You had no complaints about it last time.'}`,
       );
       await goBack(trip, o, old, visit.kind === 'winback');
       straw = lastStraw(trip);
@@ -112,7 +133,8 @@ export async function sit(site: Site, visit: Visit, desk: Hands, show: Show): Pr
   const since = before
     ? `The last time was ${ago(Date.now() - before.started)}, and it ended like this: ${HOW[before.outcome as Outcome] ?? 'nothing much came of it'}.`
     : '';
-  const w = await writeUp(trip, { n: visit.n, kind: visit.kind, straw, since, reminded });
+  const tomorrow = mornings(site, visit, trip);
+  const w = await writeUp(trip, { n: visit.n, kind: visit.kind, straw, since, reminded, tomorrow });
 
   // Filing.
   for (const h of trip.complaints().filter((x) => x.kind !== 'still-there')) {
@@ -169,7 +191,13 @@ export async function sit(site: Site, visit: Visit, desk: Hands, show: Show): Pr
   notes.set('usage', { day: today(), used: usage() });
   if (first && o.ok && about && !site.id.startsWith('plantsitter'))
     void remember(site.id, site.host, about, {
-      sort: `a place that is ${short(trip.guess.replace(/^(it('s| is|looks like)?|this is)\s+/i, '').replace(/\.$/, ''), 90)}`,
+      sort: `a place that is ${short(
+        trip.guess
+          .replace(/^(it('s| is|looks like)?|this is)\s+/i, '')
+          .replace(/\.$/, '')
+          .replace(/^(A|An|The|Some|Somewhere)\b/, (w) => w.toLowerCase()),
+        90,
+      )}`,
       went: HOW[trip.outcome] ?? 'nothing much came of it',
     });
   show.finish({ site: site.id, visit: visit.id, outcome: trip.outcome, lasted, patience: trip.P.now });

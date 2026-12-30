@@ -205,4 +205,17 @@ describe('what a press did', { concurrency: 2 }, () => {
         });
       }
     });
+
+  test('a website that never got https opens if you left the https out, and not if you put it in', async () => {
+    const { Desk } = await import('../laptop/desk.ts');
+    for (const bare of [true, false]) {
+      const d = new Desk(() => {});
+      desks.push(d);
+      const o = await d.open({ url: `https://localhost:${port}/two`, bare });
+      assert.equal(o.ok, bare, JSON.stringify(o));
+      assert.equal(!o.problem, bare);
+      assert.equal(o.url.startsWith('http:'), bare);
+      assert.equal(!!o.plain, bare);
+    }
+  });
 });

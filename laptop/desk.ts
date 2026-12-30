@@ -97,7 +97,12 @@ export class Desk {
   }
 
   // ---- opening up -------------------------------------------------------------
-  async open(o: { url: string; storage?: unknown; view?: { w: number; h: number } }): Promise<Opened> {
+  async open(o: {
+    url: string;
+    bare?: boolean; // they left out the https
+    storage?: unknown;
+    view?: { w: number; h: number };
+  }): Promise<Opened> {
     this.born = Date.now();
     if (o.view) this.view = o.view;
     const u = new URL(o.url);
@@ -108,10 +113,23 @@ export class Desk {
     await this.wake(o.storage);
 
     if (await this.unwelcome(u)) return { ...base, problem: 'not-welcome' };
-    const t0 = Date.now();
+    let t0 = Date.now();
     this.push({ ev: 'loading', on: true, url: o.url });
     try {
-      const res = await this.page.goto(o.url, { waitUntil: 'commit', timeout: 22000 });
+      const res = await this.page.goto(o.url, { waitUntil: 'commit', timeout: 22000 }).catch(async (e) => {
+        // The oldest websites never got https. Leave it out and a browser tries both, so she does too.
+        if (!o.bare || u.protocol !== 'https:' || /TIMED_OUT|Timeout|NAME_NOT_RESOLVED|download/i.test(String(e)))
+          throw e;
+        // The browser is about to put up its own error page, and that would knock the second try over.
+        await this.page.waitForURL(/^chrome-error:/, { timeout: 2500, waitUntil: 'commit' }).catch(() => {});
+        await this.page.waitForTimeout(200);
+        base.plain = true;
+        t0 = Date.now();
+        return this.page.goto(o.url.replace(/^https/, 'http'), { waitUntil: 'commit', timeout: 22000 }).catch(() => {
+          base.plain = undefined;
+          throw e; // neither way worked, and the first answer is the one worth telling them about
+        });
+      });
       base.status = res?.status() ?? 0;
       base.ms.first = Date.now() - t0;
       if (res?.headers()['cf-mitigated']) base.problem = 'robot-wall';
@@ -200,7 +218,7 @@ export class Desk {
         '--autoplay-policy=no-user-gesture-required',
         '--mute-audio',
         '--hide-scrollbars=false',
-        '--disable-features=Translate,HttpsUpgrades',
+        '--disable-features=Translate,HttpsUpgrades,HttpsFirstBalancedMode,HttpsFirstBalancedModeAutoEnable',
       ],
     });
   }

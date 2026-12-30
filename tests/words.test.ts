@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { asI, asShe, oneStop } from '../home/grammar.ts';
-import { faults, handOver, named, plainCase, twice } from '../home/diary.ts';
+import { faults, handOver, named, plainCase, twice, wavering } from '../home/diary.ts';
 import { atTheDoor, isDoor } from '../home/doors.ts';
 import { asksForProof, cameFor } from '../home/safety.ts';
 import { plainPage } from '../home/plain.ts';
@@ -247,4 +247,45 @@ test('when she cannot think what to type she types what she came for', () => {
   assert.equal(cameFor('find a recipe for peach cobbler'), 'recipe for peach cobbler');
   assert.equal(cameFor('look for the opening hours.'), 'opening hours');
   assert.equal(cameFor(''), 'fern');
+});
+
+test('a headline in capitals comes down to plain writing, small words too', () => {
+  assert.equal(
+    plainCase('Plantsitter Wants A British Telephone Number', 'called Plantsitter'),
+    'Plantsitter wants a British telephone number',
+  );
+});
+test('her last line agrees with her alarm clock', () => {
+  for (const no of [
+    'I might check next week. I would like to see a working button.',
+    'Probably not. If I ever do, I would like to find an actual website.',
+    'I will not be back.',
+    'Maybe tomorrow.',
+  ])
+    assert.ok(wavering(no, true), no);
+  assert.equal(wavering('I will be back in the morning. I would like to find the button awake.', true), '');
+  assert.equal(wavering('Tomorrow at seven. I would like to find Dev still there.', true), '');
+  assert.ok(wavering('I will be back tomorrow.', false));
+  assert.equal(wavering('Send me again when the button works.', false), '');
+  for (const outcome of ['did-it', 'left', 'enough'] as const)
+    for (const gone of [true, false])
+      for (const tomorrow of [true, false]) {
+        const p = plainPage({
+          seed: 'a',
+          host: 'a.co',
+          guess: '',
+          want: 'buy a hat',
+          outcome,
+          first: true,
+          happened: [],
+          changes: [],
+          straw: null,
+          gone,
+          pressed: false,
+          hunted: true,
+          tomorrow,
+        });
+        assert.equal(tomorrow ? wavering(p.again, true) : '', '', p.again);
+        assert.doesNotMatch(p.entry.join(' '), /got in my way/);
+      }
 });
