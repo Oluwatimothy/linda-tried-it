@@ -13,7 +13,7 @@ import { borrow } from '../home/laptop.ts';
 import { Show } from '../home/show.ts';
 import { sit } from '../home/sit.ts';
 import { newId, notes, sites, visits } from '../home/store.ts';
-import { restoreUsage } from '../home/mind.ts';
+import { restoreUsage, visitsLeft } from '../home/mind.ts';
 
 const HOME = process.env.LINDA_HOME_URL ?? 'https://linda-tried-it-b63by.sprites.app',
   [what = 'marks', times = '1'] = process.argv.slice(2);
@@ -23,6 +23,8 @@ interface Paper {
   kinds: Kind[];
   pages: string[];
   complaints: string[];
+  /** Google was too busy to give her any words at first sight. It still counts: it could happen to you. */
+  speechless: boolean;
   at: number;
 }
 const papers = () => notes.get<Paper[]>('papers') ?? [];
@@ -46,8 +48,8 @@ async function attempt(fixed: boolean) {
   const laptop = await borrow((ev, f) => show.send(ev, f));
   try {
     const trip = await sit(site, visit, laptop, show);
-    if (trip.notes.speechless) {
-      console.log("She had no words today: today's free allowance is used up. This one doesn't count.");
+    if (trip.notes.speechless && visitsLeft() < 1) {
+      console.log("Today's free allowance ran out in the middle of this one, so it doesn't count. Try again tomorrow.");
       process.exitCode = 1;
       return false;
     }
@@ -58,6 +60,7 @@ async function attempt(fixed: boolean) {
       kinds: bad.map((h) => h.kind),
       pages: [...new Set(trip.seen)],
       complaints: bad.map((h) => `${h.kind}: ${h.fact}`),
+      speechless: !!trip.notes.speechless,
       at: Date.now(),
     };
     notes.set('papers', [...papers(), paper]);
@@ -99,6 +102,7 @@ function marks() {
     ),
     falseOnFixed: good.reduce((n, p) => n + p.kinds.length, 0),
     fixedVisits: good.length,
+    speechless: all.filter((p) => p.speechless).length,
   };
   notes.set('exam', exam);
   console.log(JSON.stringify(exam, null, 1));

@@ -314,7 +314,7 @@ export class Trip {
         `You have just opened this for the first time. You have had five seconds to look at it. This picture is all you know.${this.errand ? `\nYou came because you want to ${this.errand}.` : ''}${reminded ? `\nSomewhere you've been before that it reminds you of: ${reminded}. Only bring it up if it's truly alike.` : ''}`,
         [glance],
         FIRST_WORDS,
-        { ms: 5200, tries: 2 },
+        { ms: 9500, tries: 2, must: true }, // everything after this hangs on it
       ),
     ]);
     this.notes.speechless = !w; // nobody to put it into words, so what follows is only her rules

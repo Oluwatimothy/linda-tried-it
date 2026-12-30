@@ -56,6 +56,14 @@ const free = (m: string) => {
   const u = use(m);
   return Date.now() > u.restUntil && u.today < l.day && u.recent.length < l.minute;
 };
+const leftToday = (m: string) => use(m).today < LIMITS[m].day;
+/** Google was busy a moment ago, or she's been asking a lot this minute. Wait until it's worth asking again. */
+const rested = async (m: string, s: AbortSignal) => {
+  while (!free(m)) {
+    if (s.aborted || !leftToday(m)) throw new Error(`${m} is resting`);
+    await new Promise((r) => setTimeout(r, 150));
+  }
+};
 const spend = (m: string) => {
   const u = use(m);
   u.today++;
@@ -146,6 +154,7 @@ export const keepAsking = async <T>(
   } catch (e) {
     if (s.aborted || !tries || !needed() || !/ (50[0234]|429) /.test(String(e))) throw e;
     await new Promise((r) => setTimeout(r, pause));
+    if (s.aborted) throw e; // somebody else answered while we were waiting
     return keepAsking(run, s, tries - 1, needed, pause * 1.15);
   }
 };
@@ -254,22 +263,40 @@ const ask = (model: string, o: Ask) => async (s: AbortSignal) => {
   return t.v;
 };
 
-/** A line or two, quickly. If the first model dawdles the other one starts. */
+/**
+ * A line or two, quickly. If the first model dawdles the other one starts. A passing
+ * remark can be skipped, but some things can't (`must`): then a resting writer is waited
+ * for, and the better ones are asked as well.
+ */
 export async function words<T>(
   prompt: string,
   photos: Buffer[],
   schema: object,
-  o: { ms?: number; think?: Think; most?: number; tries?: number; check?: Check } = {},
+  o: { ms?: number; think?: Think; most?: number; tries?: number; check?: Check; must?: boolean } = {},
 ): Promise<T | null> {
   const ms = o.ms ?? 4200,
-    a: Ask = { prompt, photos, schema, think: o.think ?? 'minimal', most: o.most ?? 400, ms, check: o.check };
-  return race(
-    QUICK.filter(free).map((m, i) => ({
-      after: i ? 1700 : 0,
-      run: (s: AbortSignal) => keepAsking(ask(m, a) as (s: AbortSignal) => Promise<T>, s, o.tries ?? 0),
-    })),
+    a: Ask = { prompt, photos, schema, think: o.think ?? 'minimal', most: o.most ?? 400, ms, check: o.check },
+    why: string[] = [];
+  const turn = (m: string, tries: number) => async (s: AbortSignal) => {
+    try {
+      await rested(m, s);
+      return (await keepAsking(ask(m, a) as (s: AbortSignal) => Promise<T>, s, tries)) as T;
+    } catch (e) {
+      why.push(String((e as Error).message ?? e).slice(0, 110));
+      throw e;
+    }
+  };
+  const quick = o.must ? QUICK.filter(leftToday) : QUICK.filter(free),
+    others = o.must ? [...GOOD].reverse().filter(free).slice(0, 2) : [];
+  const got = await race(
+    [
+      ...quick.map((m, i) => ({ after: i ? 1700 : 0, run: turn(m, o.tries ?? 0) })),
+      ...others.map((m) => ({ after: 1500, run: turn(m, 0) })),
+    ],
     ms,
   );
+  if (!got && o.must) console.warn('no words:', why.join(' | ') || `nobody answered in ${ms} ms`);
+  return got;
 }
 
 /**
