@@ -13,6 +13,7 @@ import { borrow } from '../home/laptop.ts';
 import { Show } from '../home/show.ts';
 import { sit } from '../home/sit.ts';
 import { newId, notes, sites, visits } from '../home/store.ts';
+import { restoreUsage } from '../home/mind.ts';
 
 const HOME = process.env.LINDA_HOME_URL ?? 'https://linda-tried-it-b63by.sprites.app',
   [what = 'marks', times = '1'] = process.argv.slice(2);
@@ -25,6 +26,8 @@ interface Paper {
   at: number;
 }
 const papers = () => notes.get<Paper[]>('papers') ?? [];
+const spent = notes.get<any>('usage');
+if (spent) restoreUsage(spent.used, spent.day); // her exam comes out of the same free allowance as everybody's visits
 
 async function attempt(fixed: boolean) {
   const id = `plantsitter-${newId(5)}`,
@@ -42,8 +45,13 @@ async function attempt(fixed: boolean) {
   show.quiet = process.env.VOICE !== '1';
   const laptop = await borrow((ev, f) => show.send(ev, f));
   try {
-    const trip = await sit(site, visit, laptop, show),
-      bad = trip.happened.filter((h) => isComplaint(h.kind));
+    const trip = await sit(site, visit, laptop, show);
+    if (trip.notes.speechless) {
+      console.log("She had no words today: today's free allowance is used up. This one doesn't count.");
+      process.exitCode = 1;
+      return false;
+    }
+    const bad = trip.happened.filter((h) => isComplaint(h.kind));
     const paper: Paper = {
       fixed,
       visit: visit.id,
@@ -96,5 +104,5 @@ function marks() {
   console.log(JSON.stringify(exam, null, 1));
 }
 if (what === 'marks') marks();
-else for (let i = 0; i < +times; i++) await attempt(what === 'fixed');
-process.exit(0);
+else for (let i = 0; i < +times; i++) if ((await attempt(what === 'fixed')) === false) break;
+process.exit();

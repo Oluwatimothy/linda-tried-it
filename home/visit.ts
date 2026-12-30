@@ -317,6 +317,7 @@ export class Trip {
         { ms: 5200, tries: 2 },
       ),
     ]);
+    this.notes.speechless = !w; // nobody to put it into words, so what follows is only her rules
     this.guess = w?.it_is ?? short(look.about || look.heading || look.title, 90);
     this.want = this.errand || (w?.want ?? 'see what this is for and try it').replace(/\.$/, '');
     this.really = look.about || look.heading || look.title;

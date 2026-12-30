@@ -69,7 +69,7 @@ export const today = pacificDay;
 /** How many more visits today's free allowance could carry, roughly. */
 export const visitsLeft = () =>
   Math.floor(
-    ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite'].reduce((n, m) => n + LIMITS[m].day - use(m).today, 0) / 10,
+    ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite'].reduce((n, m) => n + LIMITS[m].day - use(m).today, 0) / 14,
   );
 
 async function call(model: string, path: string, body: unknown, ms: number, signal?: AbortSignal) {
@@ -85,9 +85,10 @@ async function call(model: string, path: string, body: unknown, ms: number, sign
   if (!r.ok) {
     const m = String(j.error?.message ?? r.status);
     if (r.status === 502 || r.status === 504) use(model).today--; // that one never got as far as Google
-    use(model).restUntil =
-      Date.now() +
-      (r.status === 429 ? (/per ?day/i.test(JSON.stringify(j)) ? 3600e3 : 20e3) : r.status === 503 ? 8e3 : 3e3);
+    // Google knows better than her own meter how much is left today: other things may be using the same key.
+    if (r.status === 429 && /per ?day/i.test(JSON.stringify(j)))
+      use(model).today = Math.max(use(model).today, LIMITS[model].day);
+    use(model).restUntil = Date.now() + (r.status === 429 ? 20e3 : r.status === 503 ? 8e3 : 3e3);
     throw new Error(`${model} ${r.status} ${m.slice(0, 120)}`);
   }
   return j;
