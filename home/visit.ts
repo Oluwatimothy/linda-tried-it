@@ -849,7 +849,7 @@ export class Trip {
             ? `, on the ${cover.kind === 'cookies' ? 'cookie box' : 'box lying over the page'}`
             : '';
         const away =
-          t.href && /^https?:/.test(t.href) && !samePlace(t.href, this.site.url)
+          t.href && /^https?:/.test(t.href) && !this.stillThere(t.href)
             ? `, which leads to another website (${new URL(t.href).host})`
             : '';
         options[k] =
@@ -972,6 +972,11 @@ export class Trip {
       },
     );
     return yes(a.told, 0.7);
+  }
+
+  /** Plenty of addresses only forward you somewhere else. Wherever that is, it's the place she was sent to. */
+  private stillThere(url: string) {
+    return samePlace(url, this.site.url) || (!!this.startUrl && samePlace(url, this.startUrl));
   }
 
   private async wantMore(photo: Buffer) {
@@ -1569,7 +1574,7 @@ export class Trip {
         });
     }
     if (r.kind === 'new-page' || r.kind === 'new-tab') {
-      if (!samePlace(url, this.site.url)) {
+      if (!this.stillThere(url)) {
         this.fact(`"${name}" sent you to another website, ${new URL(url).host}.`);
         void this.sayMoment('other-site', 'unsure');
         await this.show.breathe(0.5);
