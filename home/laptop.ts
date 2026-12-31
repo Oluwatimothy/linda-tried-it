@@ -10,6 +10,20 @@ export type Laptop = Hands & {
 };
 type Push = (ev: Record<string, unknown>, frame?: Buffer) => void;
 const WHERE = process.env.LINDA_LAPTOP_URL; // e.g. ws://http--lindas-laptop--default.sprite.internal/desk
+
+/** Wakes the laptop and waits until it answers. Wiping one that's fast asleep jams it for minutes. */
+export async function rouse(patience = 20_000) {
+  if (!WHERE) return true;
+  const door = new URL('/ok', WHERE.replace(/^ws/, 'http')),
+    until = Date.now() + patience;
+  while (Date.now() < until) {
+    const r = await fetch(door, { signal: AbortSignal.timeout(8000) }).catch(() => null);
+    await r?.body?.cancel();
+    if (r?.ok) return true;
+    await new Promise((f) => setTimeout(f, 400));
+  }
+  return false;
+}
 const SLOW: Record<string, number> = { open: 60000, go: 45000, press: 40000, more: 40000, print: 40000, close: 8000 };
 
 export async function borrow(push: Push): Promise<Laptop> {

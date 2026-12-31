@@ -7,7 +7,7 @@ import { gzipSync } from 'node:zlib';
 import { promisify } from 'node:util';
 import { WebSocketServer } from 'ws';
 import * as box from './box.ts';
-import { borrow, type Laptop } from './laptop.ts';
+import { borrow, rouse, type Laptop } from './laptop.ts';
 import { restoreUsage, today, usage, visitsLeft } from './mind.ts';
 import { card, diary, front, how, HOME, paper, reel, room, rules, sorry, type Exam } from './pages.ts';
 import { place, tidyUrl } from './safety.ts';
@@ -90,6 +90,7 @@ const wipe = async (): Promise<boolean> => {
   if (!ON_SPRITE || !CLEAN) return true;
   for (let i = 1; i <= 3; i++) {
     try {
+      await rouse();
       await run('sprite-env', ['sprite', 'restore', process.env.LINDA_LAPTOP ?? 'lindas-laptop', CLEAN], {
         timeout: 25000,
       });
