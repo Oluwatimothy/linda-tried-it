@@ -20,7 +20,9 @@ For Hack-mas: she lives on **two Sprites** and uses **four Sprites connectors** 
 2. Watch her use it. It takes about a minute. The lights on her sweater are her patience, and they go out one by one.
 3. Read her diary. Then it's your turn. **Fix it and send her back**, and see if she notices. Or **Ignore it and send her back**, twice, and get the letter.
 
-   ![The start of Linda's goodbye letter: "I have been back to see you three times now."](docs/letter.jpg)
+   ![The end of Linda's goodbye letter: "I do not think you are listening to me. Gerald does not need a website to tell him he is thirsty."](docs/letter.jpg)
+
+   That's a real one. She went back by herself on 30 and 31 December, found the same dead button both mornings, and wrote [this letter](https://linda-tried-it-b63by.sprites.app/d/plantsitter-lgv4d?v=3).
 
 You don't have to wait for tomorrow to see tomorrow. The visits she makes by herself every morning are on [her fridge](https://linda-tried-it-b63by.sprites.app/#fridge). She's been going back to those places since 29 December.
 
