@@ -11,6 +11,8 @@ import { after, test } from 'node:test';
 const page = (js: string) =>
   `<!doctype html><title>Clean windows in Leeds</title><style>body{font:20px system-ui;margin:60px}button{font:20px system-ui;padding:14px 26px}.box{position:fixed;inset:0;background:#0009;display:grid;place-items:center}.box div{background:#fff;padding:40px}</style><h1>We clean windows</h1><p>£15 a house, any day of the week.</p><button id="b">Book a window cleaner</button><div id="out"></div><script>const out=document.getElementById('out');let n=0;document.getElementById('b').onclick=()=>{if(n++)return;${js}}</script>`;
 const PAGES: Record<string, string> = {
+  // You type, and a search opens over the page. Then the search has a button in it that changes what it says.
+  '/search': `<!doctype html><title>Jobs in Leeds</title><style>body{font:20px system-ui;margin:60px}.box{position:fixed;inset:0;background:#fff;padding:60px}</style><h1>Find a job</h1><textarea readonly aria-label="file content">You can only read this.</textarea><p><input id="q" placeholder="Search the jobs"></p><div id="out"></div><script>q.oninput=()=>{out.innerHTML='<div class="box" role="dialog"><h2>Quick search</h2><p>Nothing yet for that.</p><button onclick="this.previousElementSibling.textContent=\'Window cleaner, Leeds. Postman, Leeds.\'">Clear search</button></div>'}</script>`,
   '/locked': page(`out.innerHTML='<h2>Which day?</h2><p>Thursday or Friday, morning or afternoon.</p>'`),
   // It hears her and answers six seconds later.
   '/slow': page(
@@ -87,4 +89,25 @@ test("the first time a door opens is the first time she's seen the place", async
   const trip = await go();
   assert.match(trip.facts.join(' '), /After five seconds you thought it was/);
   assert.equal(sites.get('locked')!.name, 'Clean windows in Leeds');
+});
+
+test("a search that opens because she typed isn't a box that jumped out", async () => {
+  const site = sites.add({ id: 'search', url: `http://${host}/search`, host, name: 'Jobs', ours: 1 }),
+    v = visits.add({ site: 'search', kind: 'first' }),
+    show = new Show(v.id);
+  show.quiet = true;
+  const laptop = await borrow((ev, f) => show.send(ev, f));
+  try {
+    const trip = await sit(site, v, laptop, show),
+      facts = trip.facts.join('\n');
+    assert.match(facts, /You typed ".+" in the box "Search the jobs"/, facts);
+    assert.doesNotMatch(facts, /in the box "file content"/);
+    assert.deepEqual(
+      trip.happened.filter((h) => h.kind === 'popup' || h.kind === 'covered').map((h) => h.fact),
+      [],
+    );
+    assert.doesNotMatch(facts, /jumped out/);
+  } finally {
+    await laptop.close();
+  }
 });

@@ -69,7 +69,7 @@ const spend = (m: string) => {
   u.today++;
   u.recent.push(Date.now());
 };
-export const usage = () => Object.fromEntries([...used].map(([m, u]) => [m, u.today]));
+export const usage = () => Object.fromEntries([...used.keys()].map((m) => [m, use(m).today])); // asked afresh, so yesterday's never counts as today's
 export const restoreUsage = (o: Record<string, number>, day: string) => {
   if (day === pacificDay()) for (const [m, n] of Object.entries(o)) use(m).today = n;
 };

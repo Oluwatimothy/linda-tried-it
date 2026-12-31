@@ -4,6 +4,7 @@
 set -euo pipefail; cd "$(dirname "$0")/.."; . ops/names.sh; WHERE=$(address)
 COPYFILE_DISABLE=1 tar --no-xattrs -czf /tmp/linda-laptop.tgz laptop package.json package-lock.json 2>/dev/null || tar -czf /tmp/linda-laptop.tgz laptop package.json package-lock.json
 fly sprites file push -o "$ORG" -s "$LAPTOP_SPRITE" /tmp/linda-laptop.tgz /tmp/linda-laptop.tgz >/dev/null
+quiet
 on "$LAPTOP_SPRITE" 'set -e; mkdir -p ~/laptop && cd ~/laptop && rm -rf laptop && tar xzf /tmp/linda-laptop.tgz 2>/dev/null && npm i --omit=dev --no-audit --no-fund --silent
 ls ~/.cache/ms-playwright 2>/dev/null | grep -q chromium || npx playwright-core install --with-deps --only-shell chromium >/dev/null 2>&1
 sprite-env services delete http >/dev/null 2>&1 || true

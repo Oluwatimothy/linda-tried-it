@@ -235,6 +235,8 @@
       const name = cut(labelOf(el), 90),
         kind = kindOf(el);
       if (!name && kind !== 'box') continue;
+      // GitHub shows you a file inside a box you can't type in. Typing there anyway sets off its shortcuts.
+      if (kind === 'box' && (el.readOnly || el.getAttribute('aria-readonly') === 'true')) continue;
       const view = inView(r);
       const cx = Math.min(Math.max(r.left + r.width / 2, 2), W() - 2),
         cy = Math.min(Math.max(r.top + r.height / 2, 2), H() - 2);
@@ -510,9 +512,12 @@
     }
     return null;
   };
+  // "Hello world" isn't much, but it isn't nothing. A word that only says to wait is.
+  const ONLY_WAIT = /^((now )?loading|please wait|wait|one moment|just a moment|starting|initiali[sz]ing)?[\s.…]*$/i;
   const nothingIn = (d) =>
-    clean(d.body?.innerText).length < 12 &&
+    ONLY_WAIT.test(clean(d.body?.innerText)) &&
     !d.querySelector('canvas,video,img,svg,object,embed') &&
+    ![...d.querySelectorAll('input,textarea,select,button')].some(visible) &&
     ![...d.querySelectorAll('iframe,frame')].some((f) => !inside(f) && visible(f));
   function look() {
     const t = things();

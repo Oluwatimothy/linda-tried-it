@@ -1218,7 +1218,34 @@ export class Trip {
         this.typed = { name: b.name, text: about, page: pathOf(look.url), el: d };
         this.wrote.push({ name: b.name, text: about });
       }
+    await this.didThatOpen(look, `typed "${short(text, 60)}" in the box "${t.name}"`);
     return false;
+  }
+
+  /** Search boxes open when you type in them. That's the website answering, not interrupting. */
+  private async didThatOpen(before: Look, did: string) {
+    const box = (await this.desk.look()).inTheWay.find(
+      (c) => c.kind === 'popup' && !before.inTheWay.some((x) => coverKey(x) === coverKey(c)),
+    );
+    if (!box) return;
+    const a = await judge(
+      `Somebody ${did} on a website. At that moment this box opened over the page: "${short(box.words, 220)}"`,
+      [await this.desk.photo()],
+      {
+        answer: {
+          type: 'noul',
+          instructions: 'Could typing there be what opened it?',
+          criteria: {
+            true_description: 'Yes. It is a search, suggestions, a menu or the next step of what they were filling in.',
+            false_description: 'No. It is an offer, a newsletter, a survey, a cookie notice or an advert.',
+          },
+        },
+      },
+      3500,
+    );
+    if ((a.answer?.noul ?? 1) < 0.5) return;
+    this.met.add(`popup|${coverKey(box)}`);
+    this.fact(`As you typed, a box opened: "${quote(box.words, 60)}".`);
   }
 
   /**
@@ -1244,6 +1271,11 @@ export class Trip {
         (c) =>
           (c.kind === 'popup' || c.kind === 'cookies') && !before.inTheWay.some((x) => coverKey(x) === coverKey(c)),
       );
+    // She was already in that box and pressed something in it, so of course it looks different now.
+    if (box && !LEAVING.test(name) && before.inTheWay.some((c) => c.kind === 'popup' && sameSpot(c.box, box.box))) {
+      this.met.add(`popup|${coverKey(box)}`);
+      return r;
+    }
     if (!box) {
       if (!(late instanceof Buffer)) return r;
       // No box, but it took a while. Is that the button, or a chat bubble that had only just finished loading?
@@ -1644,6 +1676,8 @@ export const pressedAt = (r: Touched) => r.at ?? Date.now() - (r.since ?? r.ms);
 export type Touched = Pressed & { at?: number; butted?: 'a box' | 'something else' };
 /** Something came of it, even if it took its time. */
 export const answered = <T extends Pressed>(r: T) => (/^(nothing|gone|missed)$/.test(r.kind) ? null : r);
+const LEAVING = /close|dismiss|no,? thank|not now|reject|decline|skip|later|accept|agree|got it|^ok|^\W*[×✕x]\W*$/i;
+const sameSpot = (a: Box, b: Box) => (['x', 'y', 'w', 'h'] as const).every((k) => Math.abs(a[k] - b[k]) < 14);
 const coverKey = (c: Cover) => c.kind + c.words.slice(0, 40);
 /** Worth saying even if she's in the middle of something else. */
 const MUST = new Set<Kind>([

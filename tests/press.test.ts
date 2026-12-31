@@ -19,6 +19,10 @@ const FRAMES: Record<string, string> = {
     "<title>Ticking</title><p style='font:22px sans-serif'><span id=k>1</span> <button onclick=\"setTimeout(()=>{o.textContent='Here it is'},1500)\">Slow beside a clock</button> <button onclick=\"this.textContent='Copied'\">Changes its own words</button></p><p id=o>Nothing yet</p><script>setInterval(()=>{k.textContent=k.textContent==='1'?'88888':'1'},640)</script>",
   '/late':
     '<title>Late</title><button onclick="setTimeout(()=>{o.textContent=\'Sorry, I was asleep\'},5000)">Answers late</button> <button>Never answers</button><p id=o>Nothing yet</p>',
+  '/hello': '<title>Hi</title><h1>Hello</h1>',
+  '/box-only': '<title>Ask</title><input placeholder="Ask me anything">',
+  '/nothing': '<title>App</title><div id="root"></div>',
+  '/waiting': '<title>App</title><div id="root">Loading…</div>',
   '/robot':
     '<title>One more step</title><h1>Before you continue</h1><p>This page checks to see if it is really you.</p><div class="g-recaptcha" style="width:304px;height:78px;background:#eee">I am not a robot</div>',
   '/robot-form':
@@ -216,6 +220,23 @@ describe('what a press did', { concurrency: 2 }, () => {
       assert.equal(!o.problem, bare);
       assert.equal(o.url.startsWith('http:'), bare);
       assert.equal(!!o.plain, bare);
+    }
+  });
+
+  test('a small page is not an empty page', async () => {
+    const { Desk } = await import('../laptop/desk.ts');
+    const d = new Desk(() => {});
+    desks.push(d);
+    for (const [path, blank] of [
+      ['/hello', false],
+      ['/box-only', false],
+      ['/nothing', true],
+      ['/waiting', true],
+    ] as const) {
+      const url = `http://localhost:${port}${path}`,
+        o = path === '/hello' ? await d.open({ url }) : await d.go({ url });
+      assert.equal((await d.look()).blank, blank, path);
+      if (!blank) assert.ok(o.ms.paint < 4000, `${path} took ${o.ms.paint} ms to show something`);
     }
   });
 });
